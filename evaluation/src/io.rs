@@ -1,4 +1,4 @@
-use crate::arch::{ArchFeature, TestLocation};
+use crate::sites::{ArchFeature, TestLocation};
 use anyhow::{anyhow, Result};
 use fs_err::File;
 use geo::{Area, BooleanOps, Geometry, MultiPolygon, OpType, Polygon};

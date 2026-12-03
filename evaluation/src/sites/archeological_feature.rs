@@ -1,5 +1,4 @@
-use geo::{MultiPolygon, Polygon};
-use std::collections::HashSet;
+use geo::MultiPolygon;
 
 #[derive(Debug, Clone)]
 pub struct ArchFeature {
@@ -19,24 +18,5 @@ impl ArchFeature {
             ("Monument", self.monument.as_str()),
         ]
         .into_iter()
-    }
-}
-
-#[derive(Debug)]
-pub struct TestLocation {
-    pub site_name: String,
-    pub limit_of_excavation: Polygon,
-    pub features: Vec<ArchFeature>,
-}
-
-impl TestLocation {
-    pub fn unique_categories(&self) -> HashSet<(&str, &str)> {
-        let mut unique_categories = HashSet::new();
-        for feature in &self.features {
-            for category in feature.iter_categories() {
-                unique_categories.insert(category);
-            }
-        }
-        unique_categories
     }
 }

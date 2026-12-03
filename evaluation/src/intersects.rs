@@ -1,4 +1,4 @@
-use crate::{arch::ArchFeature, statistics::StatsMap, trenches::trench_layout::TrenchLayout};
+use crate::{sites::ArchFeature, statistics::StatsMap, trenches::trench_layout::TrenchLayout};
 use geo::{Area, BooleanOps, BoundingRect, Intersects, MultiPolygon};
 
 fn excavated_overlap_area(feature: &MultiPolygon<f64>, trenches: &TrenchLayout) -> f64 {
