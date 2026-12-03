@@ -1,13 +1,19 @@
+use crate::statistics::Percentage;
+use crate::trenches::trench_config::{
+    Configuration, Degree, Distribution, PatternRotationAxis, Rectangle, Structure, TrenchConfig,
+};
 use geo::{
     coord, Area, BooleanOps, Centroid, Distance, Euclidean, Intersects, LineString, MultiPolygon,
     Point, Polygon, Rotate, Translate,
 };
 use rayon::prelude::*;
 use std::panic;
-use evaluation::array::{Configuration, PatternRotationAxis};
-use evaluation::{
-    Degree, Distribution, Percentage, Rectangle, Structure, TrenchConfig, TrenchLayout,
-};
+
+#[derive(Debug)]
+pub struct TrenchLayout {
+    pub layout: MultiPolygon<f64>,
+    pub trenches_deployed: u64,
+}
 
 pub fn create_layouts(
     config: &TrenchConfig,

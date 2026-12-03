@@ -1,11 +1,10 @@
+use crate::sites::{ArchFeature, TestLocation};
 use anyhow::{anyhow, Result};
 use fs_err::File;
 use geo::{Area, BooleanOps, Geometry, MultiPolygon, OpType, Polygon};
 use geojson::{Feature, GeoJson};
 use std::io::BufReader;
 use std::time::Instant;
-
-use evaluation::{ArchFeature, TestLocation};
 
 fn read_single_features_geojson(site_name: String, loe_i: String) -> Result<GeoJson> {
     let file = File::open(format!(

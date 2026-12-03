@@ -1,13 +1,12 @@
 use crate::{
     intersects, io,
     statistics::{write_to_csv, StatsMap},
-    trench,
+    trenches::trench_config::TrenchConfig,
+    trenches::trench_layout,
 };
 use anyhow::Result;
 use rayon::prelude::*;
 use std::time::Instant;
-
-use evaluation::TrenchConfig;
 
 pub fn all_loes(config: &TrenchConfig, selected_layer: Option<&str>) -> Result<()> {
     println!("\nRunning {:?} on all LOEs", config.pattern_name);
@@ -22,7 +21,8 @@ pub fn all_loes(config: &TrenchConfig, selected_layer: Option<&str>) -> Result<(
 
     for test_location in &test_locations {
         let trenches_time = Instant::now();
-        let trenches = trench::create_layouts(config, test_location.limit_of_excavation.clone());
+        let trenches =
+            trench_layout::create_layouts(config, test_location.limit_of_excavation.clone());
         total_trench_creation_time += trenches_time.elapsed().as_millis();
 
         let testing_time = Instant::now();
