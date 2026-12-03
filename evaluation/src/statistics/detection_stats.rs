@@ -1,6 +1,5 @@
-use crate::statistics::{mean, percentile, standard_deviation};
+use crate::statistics::{mean, percentile, standard_deviation, Percentage};
 use std::collections::HashMap;
-use evaluation::Percentage;
 
 /// Represents the detection statistics for a given group of features.
 /// The features are grouped by site, category, and category value e.g.

@@ -1,11 +1,13 @@
+mod arch;
 mod intersects;
 mod io;
 mod run;
 mod statistics;
-mod trench;
+mod trenches;
 
 use anyhow::Result;
-use evaluation::{Distribution, Percentage, TrenchConfig};
+use statistics::Percentage;
+use trenches::trench_config::{Distribution, TrenchConfig};
 
 fn main() -> Result<()> {
     let selected_layer: Option<&str> = None;

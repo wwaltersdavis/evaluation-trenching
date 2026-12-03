@@ -1,11 +1,10 @@
 use crate::{
     statistics::{DetectionStats, StatsMap},
-    TrenchConfig,
+    Distribution, TrenchConfig,
 };
 use anyhow::Result;
 use csv::Writer;
 use serde::Serialize;
-use evaluation::Distribution;
 
 fn two_dp(value: f64) -> String {
     format!("{:.2}", value)
