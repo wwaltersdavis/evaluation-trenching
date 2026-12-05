@@ -1,10 +1,75 @@
 pub mod csv_output;
 pub mod detection_stats;
 
-pub use csv_output::write_to_csv;
+pub use csv_output::{write_layout_stats_to_csv, write_to_csv, LayoutStatsRow};
 pub use detection_stats::*;
 
-use crate::Percentage;
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
+pub struct Percentage(pub f64);
+
+impl Percentage {
+    pub fn new_from_decimal(value: f64) -> Self {
+        Percentage(value * 100.0)
+    }
+    pub fn percentage_as_decimal(&self) -> f64 {
+        self.0 / 100.0
+    }
+    pub fn from_fraction(numerator: f64, denominator: f64) -> Self {
+        if denominator == 0.0 {
+            panic!("Denominator should not be zero.");
+        } else {
+            Percentage::new_from_decimal(numerator / denominator)
+        }
+    }
+    pub fn to_2dp(self) -> String {
+        format!("{:.2}", self.0)
+    }
+}
+
+impl std::ops::Mul<f64> for Percentage {
+    type Output = Percentage;
+    fn mul(self, rhs: f64) -> Percentage {
+        Percentage(self.0 * rhs)
+    }
+}
+
+impl std::ops::Add for Percentage {
+    type Output = Percentage;
+    fn add(self, rhs: Percentage) -> Percentage {
+        Percentage(self.0 + rhs.0)
+    }
+}
+
+impl std::iter::Sum for Percentage {
+    fn sum<I: Iterator<Item = Percentage>>(iter: I) -> Self {
+        Percentage(iter.map(|p| p.0).sum())
+    }
+}
+
+impl std::ops::Div for Percentage {
+    type Output = Percentage;
+    fn div(self, rhs: Percentage) -> Percentage {
+        Percentage(self.0 / rhs.0)
+    }
+}
+
+impl From<u32> for Percentage {
+    fn from(value: u32) -> Self {
+        Percentage(value as f64)
+    }
+}
+
+impl From<Percentage> for f64 {
+    fn from(value: Percentage) -> f64 {
+        value.0
+    }
+}
+
+impl From<f64> for Percentage {
+    fn from(value: f64) -> Self {
+        Percentage(value)
+    }
+}
 
 pub fn mean<T>(values: &[T]) -> T
 where
@@ -62,6 +127,26 @@ pub fn percentile(percentages: &[Percentage], percentile: f64) -> Percentage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_percentage() {
+        let p1 = Percentage::new_from_decimal(0.5);
+        let p2 = Percentage::from_fraction(1.0, 4.0);
+        assert_eq!(p1.0, 50.0);
+        assert_eq!(p2.0, 25.0);
+
+        let sum = p1 + p2;
+        assert_eq!(sum.0, 75.0);
+
+        let product = p1 * 2.0;
+        assert_eq!(product.0, 100.0);
+
+        let decimal = p1.percentage_as_decimal();
+        assert_eq!(decimal, 0.5);
+
+        let two_dp = p1.to_2dp();
+        assert_eq!(two_dp, "50.00");
+    }
 
     #[test]
     fn test_mean() {
