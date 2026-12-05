@@ -6,20 +6,20 @@ use geojson::{Feature, GeoJson};
 use std::io::BufReader;
 use std::time::Instant;
 
-fn read_single_features_geojson(site_name: String, loe_index: usize) -> Result<GeoJson> {
+fn read_single_features_geojson(site_name: String, loe_id: usize) -> Result<GeoJson> {
     let file = File::open(format!(
         "../data/grouped_by_loe/{}/{}/features.geojson",
-        site_name, loe_index
+        site_name, loe_id
     ))?;
     let reader = BufReader::new(file);
     let gj: GeoJson = serde_json::from_reader(reader)?;
     Ok(gj)
 }
 
-fn read_single_loe_feature(site_name: String, loe_index: usize) -> Result<Polygon> {
+fn read_single_loe_feature(site_name: String, loe_id: usize) -> Result<Polygon> {
     let file = File::open(format!(
         "../data/grouped_by_loe/{}/{}/loe.geojson",
-        site_name, loe_index
+        site_name, loe_id
     ))?;
     let reader = BufReader::new(file);
     let feature: Feature = serde_json::from_reader(reader)?;
@@ -52,21 +52,21 @@ pub fn read_all_test_location_data(selected_layer: Option<&str>) -> Result<Vec<T
         ("wingerworth", 2),
     ];
     for (site, loe_count) in sites_loe_counts.iter() {
-        for loe_index in 0..*loe_count {
-            let limit_of_excavation = read_single_loe_feature(site.to_string(), loe_index)?;
-            let features = read_single_features_geojson(site.to_string(), loe_index)?;
+        for loe_id in 0..*loe_count {
+            let limit_of_excavation = read_single_loe_feature(site.to_string(), loe_id)?;
+            let features = read_single_features_geojson(site.to_string(), loe_id)?;
             match process_geojson(&features, selected_layer, &limit_of_excavation) {
                 Some(arch_features) => {
                     if no_arch_features_found(&arch_features) {
                         println!(
                             "WARNING: No features found for site: {} location: {} - skipping",
-                            site, loe_index
+                            site, loe_id
                         );
                         continue;
                     }
                     test_locations.push(TestLocation {
                         site_name: site.to_string(),
-                        loe_index,
+                        loe_id: loe_id.to_string(),
                         limit_of_excavation,
                         features: arch_features,
                     });

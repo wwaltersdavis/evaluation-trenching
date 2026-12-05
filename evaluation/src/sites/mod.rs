@@ -7,7 +7,7 @@ use std::collections::HashSet;
 #[derive(Debug)]
 pub struct TestLocation {
     pub site_name: String,
-    pub loe_index: usize,
+    pub loe_id: String,
     pub limit_of_excavation: Polygon,
     pub features: Vec<ArchFeature>,
 }

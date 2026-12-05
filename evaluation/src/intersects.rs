@@ -44,6 +44,7 @@ pub fn test_features_for_layout<'a>(
     features: &'a Vec<ArchFeature>,
     trenches: &TrenchLayout,
     site: &'a str,
+    loe_id: &'a str,
 ) -> StatsMap<'a> {
     let mut stats_map_for_layout = StatsMap::new();
 
@@ -54,6 +55,7 @@ pub fn test_features_for_layout<'a>(
         for (category, category_value) in feature.iter_categories() {
             stats_map_for_layout.add_from_feature(
                 site,
+                loe_id,
                 category,
                 category_value,
                 excavated_area > 0.0,

@@ -36,6 +36,7 @@ pub fn all_loes(config: &TrenchConfig, selected_layer: Option<&str>) -> Result<(
                             &test_location.features,
                             &trench,
                             test_location.site_name.as_str(),
+                            test_location.loe_id.as_str(),
                         )
                     })
                     .collect();

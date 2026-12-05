@@ -17,6 +17,7 @@ fn four_dp(value: f64) -> String {
 #[derive(Debug, Serialize)]
 struct Row<'a> {
     site: &'a str,
+    loe_id: &'a str,
     pattern: &'a str,
     distribution: String,
     category: &'a str,
@@ -58,6 +59,7 @@ impl<'a> Row<'a> {
     #[rustfmt::skip]
     pub fn from_stats(
         site: &'a str,
+        loe_id: &'a str,
         category: &'a str,
         category_value: &'a str,
         stats: &DetectionStats,
@@ -75,6 +77,7 @@ impl<'a> Row<'a> {
         };
         Row {
             site,
+            loe_id,
             pattern: pattern_name,
             distribution: distribution.to_file_string(),
             category,
@@ -121,9 +124,10 @@ pub fn write_to_csv(
     all_stats_map: StatsMap,
 ) -> Result<()> {
     let mut wtr = Writer::from_path(output_path)?;
-    for ((site, category, category_value), stats) in all_stats_map.0 {
+    for ((site, loe_id, category, category_value), stats) in all_stats_map.0 {
         wtr.serialize(Row::from_stats(
             site,
+            loe_id,
             category,
             category_value,
             &stats,
