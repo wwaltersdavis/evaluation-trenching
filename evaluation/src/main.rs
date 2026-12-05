@@ -6,15 +6,25 @@ mod statistics;
 mod trenches;
 
 use anyhow::Result;
+use clap::Parser;
 use statistics::Percentage;
 use trenches::{
     layout::PlacementSettings,
     trench_config::{Distribution, TrenchConfig},
 };
 
+#[derive(Parser)]
+pub struct Args {
+    #[clap(long)]
+    seed: Option<u64>,
+    #[clap(long)]
+    layouts_per_loe: Option<usize>,
+}
+
 fn main() -> Result<()> {
+    let args = Args::parse();
     let selected_layer: Option<&str> = None;
-    let placement_settings = PlacementSettings::default();
+    let placement_settings = PlacementSettings::from_args(&args);
 
     let coverage_percentages = [1.0, 2.0, 3.0, 4.0, 5.0, 10.0, 15.0, 20.0];
 

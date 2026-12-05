@@ -1,6 +1,7 @@
 use crate::{
     sites::TestLocation,
     trenches::trench_config::{Degree, Structure, TrenchConfig},
+    Args,
 };
 
 use geo::{AffineTransform, Point};
@@ -34,6 +35,19 @@ impl Default for PlacementSettings {
             layouts_per_loe: 180,
             base_seed: 10,
         }
+    }
+}
+
+impl PlacementSettings {
+    pub fn from_args(args: &Args) -> Self {
+        let mut settings = Self::default();
+        if let Some(seed) = args.seed {
+            settings.base_seed = seed;
+        }
+        if let Some(layouts_per_loe) = args.layouts_per_loe {
+            settings.layouts_per_loe = layouts_per_loe;
+        }
+        settings
     }
 }
 

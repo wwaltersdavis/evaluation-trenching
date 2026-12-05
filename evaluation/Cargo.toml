@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 anyhow.workspace = true
+clap = { version = "4.6.6", features = ["derive"] }
 csv = "1.4.0"
 fs-err.workspace = true
 geo.workspace = true
