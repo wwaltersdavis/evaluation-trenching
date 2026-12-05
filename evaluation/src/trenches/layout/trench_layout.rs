@@ -276,7 +276,7 @@ fn get_rotated_trench_patterns(
         .filter_map(|placement| {
             let transform = placement.get_transform(
                 centroid,
-                max_distance_from_centroid.min(config.minimum_spacing),
+                max_distance_from_centroid, // TODO: Explore what min to use.
             );
             let trench_pattern = trenches.affine_transform(&transform);
             let trenches_deployed = trench_pattern
@@ -326,7 +326,7 @@ fn adjust_trench_layout_to_coverage(
     let mut current_spacing = estimated_spacing;
 
     let transform =
-        placement.get_transform(centroid, max_distance_from_centroid.min(current_spacing));
+        placement.get_transform(centroid, max_distance_from_centroid.min(current_spacing)); // TODO: Explore what min to use.
 
     let mut current_trench_pattern = trench_pattern.affine_transform(&transform);
 
