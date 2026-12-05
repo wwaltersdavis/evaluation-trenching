@@ -1,43 +1,12 @@
-mod array;
 mod distribution;
 mod pattern;
 mod structure;
 
-pub use array::{Configuration, PatternRotationAxis};
 pub use distribution::Distribution;
 pub use pattern::PatternName;
-pub use structure::Structure;
+pub use structure::{Configuration, Degree, Line, PatternRotationAxis, Rectangle, Structure};
 
 use geo::{coord, Coord};
-
-#[derive(Debug, Clone, Copy)]
-pub struct Rectangle {
-    pub width: f64,
-    pub length: f64,
-}
-
-impl Rectangle {
-    pub fn new(width: f64, length: f64) -> Self {
-        Rectangle { width, length }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Line {
-    pub width: f64,
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Degree(pub f64);
-
-impl Degree {
-    pub fn new(value: f64) -> Self {
-        Degree(value)
-    }
-    pub fn add(&self, other: Degree) -> Self {
-        Degree(self.0 + other.0)
-    }
-}
 
 #[derive(Debug, Clone, Copy)]
 pub struct TrenchConfig {
@@ -50,7 +19,6 @@ pub struct TrenchConfig {
 
 impl TrenchConfig {
     // TODO: add centre_line
-    // TODO: add validate_spacing
     pub fn validate_spacing(minimum_spacing: f64, distribution: Distribution) {
         if let Distribution::Spacing(spacing) = distribution {
             assert!(minimum_spacing < spacing, "Spacing too small");

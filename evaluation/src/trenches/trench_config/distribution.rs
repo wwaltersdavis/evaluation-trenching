@@ -7,7 +7,7 @@ pub enum Distribution {
 }
 
 impl Distribution {
-    pub fn to_file_string(&self) -> String {
+    pub fn to_file_string(self) -> String {
         match self {
             Distribution::Spacing(value) => format!("spacing_{}m", value).to_string(),
             Distribution::Coverage(value) => format!("coverage_{}pct", value.0).to_string(),

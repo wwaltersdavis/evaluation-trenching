@@ -1,9 +1,7 @@
-use crate::trenches::trench_config::{array, Line, Rectangle};
-
 #[derive(Debug, Clone, Copy)]
 pub enum Structure {
     Parallel(Line),
-    Array(Rectangle, array::Configuration),
+    Array(Rectangle, Configuration),
 }
 
 impl Structure {
@@ -19,4 +17,48 @@ impl Structure {
             }
         }
     }
+}
+
+// TODO: Move to geo::Rect struct.
+#[derive(Debug, Clone, Copy)]
+pub struct Rectangle {
+    pub width: f64,
+    pub length: f64,
+}
+
+impl Rectangle {
+    pub fn new(width: f64, length: f64) -> Self {
+        Rectangle { width, length }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Line {
+    pub width: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Degree(pub f64);
+
+impl Degree {
+    pub fn new(value: f64) -> Self {
+        Degree(value)
+    }
+    pub fn add(&self, other: Degree) -> Self {
+        Degree(self.0 + other.0)
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum PatternRotationAxis {
+    ByCell,
+    ByColumn,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Configuration {
+    pub base_angle: Degree,
+    pub alternate_angle: Degree,
+    pub pattern_rotation_axis: PatternRotationAxis,
+    pub separated: bool,
 }
