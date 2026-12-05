@@ -1,5 +1,7 @@
 use crate::{
+    sites::TestLocation,
     statistics::{DetectionStats, StatsMap},
+    trenches::layout::TrenchLayout,
     Distribution, TrenchConfig,
 };
 use anyhow::Result;
@@ -15,7 +17,7 @@ fn four_dp(value: f64) -> String {
 }
 
 #[derive(Debug, Serialize)]
-struct Row<'a> {
+struct StatsRow<'a> {
     site: &'a str,
     loe_id: &'a str,
     pattern: &'a str,
@@ -55,7 +57,7 @@ struct Row<'a> {
     p95_run_percentage_area_found: String,
 }
 
-impl<'a> Row<'a> {
+impl<'a> StatsRow<'a> {
     #[rustfmt::skip]
     pub fn from_stats(
         site: &'a str,
@@ -75,7 +77,7 @@ impl<'a> Row<'a> {
             ),
             None => (None, None),
         };
-        Row {
+        Self {
             site,
             loe_id,
             pattern: pattern_name,
@@ -117,6 +119,58 @@ impl<'a> Row<'a> {
     }
 }
 
+#[derive(Debug, Serialize)]
+pub struct LayoutStatsRow<'a> {
+    site: &'a str,
+    loe_id: &'a str,
+    pattern: &'a str,
+    distribution: String,
+    seed: u64,
+    requested_layouts_per_loe: usize,
+    angle_degrees: f64,
+    x_phase: f64,
+    y_phase: f64,
+    achieved_coverage: f64,
+    trenches_deployed: u64,
+    features_found: u32,
+    features_missed: u32,
+    percentage_features_found: f64,
+    feature_area_found_m2: f64,
+    feature_area_missed_m2: f64,
+    percentage_feature_area_found: f64,
+}
+
+impl<'a> LayoutStatsRow<'a> {
+    pub fn f(
+        test_location: &'a TestLocation,
+        config: &'a TrenchConfig,
+        distribution: &Distribution,
+        requested_layouts_per_loe: usize,
+        layout: &TrenchLayout,
+        stats: &DetectionStats,
+    ) -> Self {
+        Self {
+            site: test_location.site_name.as_str(),
+            loe_id: test_location.loe_id.as_str(),
+            pattern: config.pattern_name.as_str(),
+            distribution: distribution.to_file_string(),
+            seed: layout.placement.seed,
+            requested_layouts_per_loe,
+            angle_degrees: layout.placement.angle.0,
+            x_phase: layout.placement.x_phase,
+            y_phase: layout.placement.y_phase,
+            achieved_coverage: layout.coverage,
+            trenches_deployed: layout.trenches_deployed,
+            features_found: stats.total_features_found,
+            features_missed: stats.total_features_missed,
+            percentage_features_found: stats.feature_found_percentage().0,
+            feature_area_found_m2: stats.total_area_found,
+            feature_area_missed_m2: stats.total_area_missed,
+            percentage_feature_area_found: stats.area_found_percentage().0,
+        }
+    }
+}
+
 pub fn write_to_csv(
     output_path: &str,
     config: &TrenchConfig,
@@ -125,7 +179,7 @@ pub fn write_to_csv(
 ) -> Result<()> {
     let mut wtr = Writer::from_path(output_path)?;
     for ((site, loe_id, category, category_value), stats) in all_stats_map.0 {
-        wtr.serialize(Row::from_stats(
+        wtr.serialize(StatsRow::from_stats(
             site,
             loe_id,
             category,
@@ -135,6 +189,17 @@ pub fn write_to_csv(
             config.pattern_name.as_str(),
         ))?;
     }
+    wtr.flush()?;
+    Ok(())
+}
+
+pub fn write_layout_stats_to_csv(output_path: &str, rows: &[LayoutStatsRow]) -> Result<()> {
+    let mut wtr = Writer::from_path(output_path)?;
+
+    for row in rows {
+        wtr.serialize(row)?;
+    }
+    wtr.flush()?;
     Ok(())
 }
 

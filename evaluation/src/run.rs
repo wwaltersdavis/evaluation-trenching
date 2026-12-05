@@ -1,6 +1,6 @@
 use crate::{
     intersects, io,
-    statistics::{write_to_csv, StatsMap},
+    statistics::{write_layout_stats_to_csv, write_to_csv, LayoutStatsRow, StatsMap},
     trenches::layout,
     trenches::trench_config::TrenchConfig,
 };
@@ -22,28 +22,49 @@ pub fn all_loes(
     let mut total_testing_time = 0;
 
     let mut all_stats_map: StatsMap = StatsMap::new();
+    let mut layout_stats_rows: Vec<LayoutStatsRow> = Vec::new();
 
     for test_location in &test_locations {
         let trenches_time = Instant::now();
-        let trenches = layout::create_layouts(config, &test_location, placement_settings);
+        let trench_layouts = layout::create_layouts(config, test_location, placement_settings);
         total_trench_creation_time += trenches_time.elapsed().as_millis();
 
         let testing_time = Instant::now();
 
-        match trenches {
-            Some(trenches) => {
-                let stats_maps: Vec<StatsMap> = trenches
+        match trench_layouts {
+            Some(trench_layouts) => {
+                let layout_results: Vec<(layout::TrenchLayout, StatsMap)> = trench_layouts
                     .into_par_iter()
-                    .map(|trench| {
-                        intersects::test_features_for_layout(
+                    .map(|trench_layout| {
+                        let stats_map = intersects::test_features_for_layout(
                             &test_location.features,
-                            &trench,
+                            &trench_layout,
                             test_location.site_name.as_str(),
                             test_location.loe_id.as_str(),
-                        )
+                        );
+                        (trench_layout, stats_map)
                     })
                     .collect();
-                all_stats_map.add_from_maps(&stats_maps);
+
+                all_stats_map.add_from_maps(
+                    &layout_results
+                        .iter()
+                        .map(|(_, stats_map)| stats_map.clone())
+                        .collect(),
+                );
+
+                for (layout, stats_map) in layout_results {
+                    layout_stats_rows.push(LayoutStatsRow::f(
+                        test_location,
+                        config,
+                        &config.distribution,
+                        placement_settings.layouts_per_loe,
+                        &layout,
+                        stats_map
+                            .overall_stats()
+                            .expect("No overall stats found for layout"),
+                    ));
+                }
             }
             None => {
                 println!("No trenches created for LOE");
@@ -63,7 +84,7 @@ pub fn all_loes(
         total_testing_time as f64 / 1000.0
     );
 
-    println!("{}", all_stats_map.general_stats_message());
+    println!("{}", all_stats_map.overall_stats_message());
 
     let output_path = format!(
         "../data/results_{:?}_{}.csv",
@@ -77,6 +98,13 @@ pub fn all_loes(
         &config.distribution,
         all_stats_map,
     )?;
+
+    let layout_output_path = format!(
+        "../data/results_{:?}_{}_layouts.csv",
+        config.pattern_name,
+        config.distribution.to_file_string()
+    );
+    write_layout_stats_to_csv(layout_output_path.as_str(), &layout_stats_rows)?;
 
     println!("Saved CSV: {}", output_path);
     println!("Testing took: {:?}", now.elapsed());

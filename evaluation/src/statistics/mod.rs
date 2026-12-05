@@ -1,7 +1,7 @@
 pub mod csv_output;
 pub mod detection_stats;
 
-pub use csv_output::write_to_csv;
+pub use csv_output::{write_layout_stats_to_csv, write_to_csv, LayoutStatsRow};
 pub use detection_stats::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]

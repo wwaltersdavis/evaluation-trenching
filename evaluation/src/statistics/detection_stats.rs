@@ -4,6 +4,7 @@ use std::collections::HashMap;
 /// Represents the detection statistics for a given group of features.
 /// The features are grouped by site, category, and category value e.g.
 /// ("Site A", "Period", "Bronze Age").
+#[derive(Debug, Clone)]
 pub struct DetectionStats {
     pub total_features_found: u32,
     pub total_features_missed: u32,
@@ -135,6 +136,7 @@ impl DetectionStats {
 }
 
 // Key: (site, loe_id, category, category_value)
+#[derive(Debug, Clone)]
 pub struct StatsMap<'a>(pub HashMap<(&'a str, &'a str, &'a str, &'a str), DetectionStats>);
 
 impl<'a> StatsMap<'a> {
@@ -208,8 +210,12 @@ impl<'a> StatsMap<'a> {
         }
     }
 
-    pub fn general_stats_message(&self) -> String {
-        if let Some(stats) = self.0.get(&("All", "All", "All", "All")) {
+    pub fn overall_stats(&self) -> Option<&DetectionStats> {
+        self.0.get(&("All", "All", "All", "All"))
+    }
+
+    pub fn overall_stats_message(&self) -> String {
+        if let Some(stats) = self.overall_stats() {
             format!(
                 "Total features found: {} \nTotal features missed: {} \nPercentage found: {:.2}% \nTotal trenches deployed: {}",
                 stats.total_features_found,
