@@ -6,20 +6,20 @@ use geojson::{Feature, GeoJson};
 use std::io::BufReader;
 use std::time::Instant;
 
-fn read_single_features_geojson(site_name: String, loe_i: String) -> Result<GeoJson> {
+fn read_single_features_geojson(site_name: String, loe_index: usize) -> Result<GeoJson> {
     let file = File::open(format!(
         "../data/grouped_by_loe/{}/{}/features.geojson",
-        site_name, loe_i
+        site_name, loe_index
     ))?;
     let reader = BufReader::new(file);
     let gj: GeoJson = serde_json::from_reader(reader)?;
     Ok(gj)
 }
 
-fn read_single_loe_feature(site_name: String, loe_i: String) -> Result<Polygon> {
+fn read_single_loe_feature(site_name: String, loe_index: usize) -> Result<Polygon> {
     let file = File::open(format!(
         "../data/grouped_by_loe/{}/{}/loe.geojson",
-        site_name, loe_i
+        site_name, loe_index
     ))?;
     let reader = BufReader::new(file);
     let feature: Feature = serde_json::from_reader(reader)?;
@@ -44,28 +44,29 @@ pub fn read_all_test_location_data(selected_layer: Option<&str>) -> Result<Vec<T
     let now = Instant::now();
     let mut test_locations = Vec::new();
 
-    let sites_location_counts = [
+    let sites_loe_counts = [
         ("A355_BeaconsfieldEasternReliefRoad", 3),
         ("Galloper", 1),
         ("Heathrow", 5),
         ("Stansted", 17),
         ("wingerworth", 2),
     ];
-    for (site, location_count) in sites_location_counts.iter() {
-        for i in 0..*location_count {
-            let limit_of_excavation = read_single_loe_feature(site.to_string(), i.to_string())?;
-            let features = read_single_features_geojson(site.to_string(), i.to_string())?;
+    for (site, loe_count) in sites_loe_counts.iter() {
+        for loe_index in 0..*loe_count {
+            let limit_of_excavation = read_single_loe_feature(site.to_string(), loe_index)?;
+            let features = read_single_features_geojson(site.to_string(), loe_index)?;
             match process_geojson(&features, selected_layer, &limit_of_excavation) {
                 Some(arch_features) => {
                     if no_arch_features_found(&arch_features) {
                         println!(
                             "WARNING: No features found for site: {} location: {} - skipping",
-                            site, i
+                            site, loe_index
                         );
                         continue;
                     }
                     test_locations.push(TestLocation {
                         site_name: site.to_string(),
+                        loe_index,
                         limit_of_excavation,
                         features: arch_features,
                     });
