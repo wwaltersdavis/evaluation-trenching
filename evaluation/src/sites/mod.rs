@@ -13,7 +13,7 @@ pub struct TestLocation {
 }
 
 impl TestLocation {
-    pub fn unique_categories(&self) -> HashSet<(&str, &str)> {
+    pub fn _unique_categories(&self) -> HashSet<(&str, &str)> {
         let mut unique_categories = HashSet::new();
         for feature in &self.features {
             for category in feature.iter_categories() {

@@ -1,2 +1,2 @@
+pub mod layout;
 pub mod trench_config;
-pub mod trench_layout;

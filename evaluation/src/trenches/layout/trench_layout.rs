@@ -1,10 +1,12 @@
+use crate::sites::TestLocation;
 use crate::statistics::Percentage;
+use crate::trenches::layout::{Placement, PlacementSettings};
 use crate::trenches::trench_config::{
     Configuration, Degree, Distribution, PatternRotationAxis, Rectangle, Structure, TrenchConfig,
 };
 use geo::{
-    coord, Area, BooleanOps, Centroid, Distance, Euclidean, Intersects, LineString, MultiPolygon,
-    Point, Polygon, Rotate, Translate,
+    coord, AffineOps, Area, BooleanOps, Centroid, Distance, Euclidean, Intersects, LineString,
+    MultiPolygon, Point, Polygon, Rotate, Translate,
 };
 use rayon::prelude::*;
 use std::panic;
@@ -12,27 +14,32 @@ use std::panic;
 #[derive(Debug)]
 pub struct TrenchLayout {
     pub layout: MultiPolygon<f64>,
+    // pub placement: Placement,
     pub trenches_deployed: u64,
+    // pub coverage: f64,
 }
 
 pub fn create_layouts(
     config: &TrenchConfig,
-    limit_of_excavation: Polygon,
+    test_location: &TestLocation,
+    placement_settings: &PlacementSettings,
 ) -> Option<Vec<TrenchLayout>> {
-    let centroid = limit_of_excavation.centroid().unwrap();
-    let max_distance_from_centroid = get_max_distance_from_centroid(centroid, &limit_of_excavation);
+    let centroid = test_location.limit_of_excavation.centroid().unwrap();
+    let max_distance_from_centroid =
+        get_max_distance_from_centroid(centroid, &test_location.limit_of_excavation);
 
     match config.distribution {
         Distribution::Spacing(spacing) => Some(get_layouts_from_spacing(
-            &limit_of_excavation,
+            &test_location.limit_of_excavation,
             *config,
             max_distance_from_centroid,
             centroid,
             spacing,
         )),
         Distribution::Coverage(coverage) => get_layouts_from_coverage(
-            &limit_of_excavation,
+            test_location,
             *config,
+            placement_settings,
             max_distance_from_centroid,
             centroid,
             coverage,
@@ -41,7 +48,8 @@ pub fn create_layouts(
 }
 
 fn get_size_of_grid(max_distance_from_centroid: &f64, spacing: &f64) -> i32 {
-    (max_distance_from_centroid / spacing).floor() as i32
+    // Note: we add 1 here to allow for the random x and y shifts.
+    (max_distance_from_centroid / spacing).floor() as i32 + 1
 }
 
 fn spacing_smaller_than_minimum(spacing: &f64, minimum_spacing: &f64) -> bool {
@@ -108,8 +116,9 @@ fn plot_trench(centroid: Point, width: f64, length: f64, rotation: Degree) -> Po
 }
 
 fn get_layouts_from_coverage(
-    limit_of_excavation: &Polygon,
+    test_location: &TestLocation,
     config: TrenchConfig,
+    placement_settings: &PlacementSettings,
     max_distance_from_centroid: f64,
     centroid: Point,
     coverage: Percentage,
@@ -125,11 +134,13 @@ fn get_layouts_from_coverage(
         estimated_spacing,
     );
     // in parallel iterate over all
-    let limit_of_excavation = MultiPolygon(vec![limit_of_excavation.clone()]);
+    let limit_of_excavation = MultiPolygon(vec![test_location.limit_of_excavation.clone()]);
 
-    let trench_patterns: Vec<TrenchLayout> = (0..config.structure.get_rotational_symmetry())
+    let placements = placement_settings.get_placements(&config, test_location);
+
+    let trench_patterns: Vec<TrenchLayout> = placements
         .into_par_iter()
-        .filter_map(|rotation| {
+        .filter_map(|placement| {
             adjust_trench_layout_to_coverage(
                 &trenches,
                 coverage.0,
@@ -137,11 +148,12 @@ fn get_layouts_from_coverage(
                 &limit_of_excavation,
                 estimated_spacing,
                 &config,
-                rotation,
+                placement,
                 &max_distance_from_centroid,
             )
         })
         .collect();
+
     if trench_patterns.is_empty() {
         return None;
     }
@@ -294,17 +306,20 @@ fn adjust_trench_layout_to_coverage(
     limit_of_excavation: &MultiPolygon,
     estimated_spacing: f64,
     config: &TrenchConfig,
-    rotation: i32,
+    placement: Placement,
     max_distance_from_centroid: &f64,
 ) -> Option<TrenchLayout> {
     let mut iteration = 0;
     let mut current_spacing = estimated_spacing;
-    let mut current_trench_pattern = trench_pattern.rotate_around_point(rotation as f64, centroid);
+
+    let transform = placement.get_transform(centroid, current_spacing);
+    let mut current_trench_pattern = trench_pattern.affine_transform(&transform);
+
     let Some(mut intersection) = safe_intersection(limit_of_excavation, &current_trench_pattern)
     else {
         println!(
-            "No trenches created for {:?}: initial site intersection failed at rotation {}",
-            config.pattern_name, rotation
+            "No trenches created for {:?}: initial site intersection failed at placement {:?}",
+            config.pattern_name, placement
         );
         return None;
     };
@@ -313,10 +328,6 @@ fn adjust_trench_layout_to_coverage(
     // println!("Target coverage: {}", target_coverage);
 
     while (iteration <= 50) && !check_coverage(current_coverage, target_coverage) {
-        // println!("\nCurrent iteration: {}", iteration);
-        // println!("Current spacing: {}", current_spacing);
-        // println!("Current coverage: {}", current_coverage);
-
         // adjust current_spacing to get closer to target_coverage
         let adjustment_factor = 0.94_f64.powf(iteration as f64); // Bumped this from 0.82 due to the increase in iterations.
         let error = (target_coverage - current_coverage) / target_coverage;
@@ -341,15 +352,15 @@ fn adjust_trench_layout_to_coverage(
             centroid,
             current_spacing,
         )
-        .rotate_around_point(rotation as f64, centroid);
+        .affine_transform(&transform);
 
         let Some(next_intersection) =
             safe_intersection(limit_of_excavation, &current_trench_pattern)
         else {
             println!(
-                "No trenches created for {:?}: site intersection failed at rotation {}, iteration {}",
+                "No trenches created for {:?}: site intersection failed at placement {:?}, iteration {}",
                 config.pattern_name,
-                rotation,
+                placement,
                 iteration
             );
             return None;
@@ -370,6 +381,7 @@ fn adjust_trench_layout_to_coverage(
         Some(TrenchLayout {
             layout: intersection,
             trenches_deployed,
+            // placement,
         })
     } else {
         println!(

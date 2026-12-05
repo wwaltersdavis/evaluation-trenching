@@ -137,7 +137,8 @@ impl TrenchConfig {
                     (rectangle.width * rectangle.length)
                         / (coverage.percentage_as_decimal() * y_spacing * 2.0)
                 } else {
-                    ((rectangle.width * rectangle.length) / (coverage.percentage_as_decimal())).sqrt()
+                    ((rectangle.width * rectangle.length) / (coverage.percentage_as_decimal()))
+                        .sqrt()
                 }
             }
         }
