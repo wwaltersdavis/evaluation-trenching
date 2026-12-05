@@ -48,21 +48,6 @@ fn spacing_smaller_than_minimum(spacing: &f64, minimum_spacing: &f64) -> bool {
     spacing < minimum_spacing
 }
 
-fn estimate_spacing(config: &TrenchConfig, coverage: &Percentage) -> f64 {
-    match config.structure {
-        Structure::Parallel(line) => line.width / (coverage.percentage_as_decimal()),
-        Structure::Array(rectangle, array_config) => {
-            if array_config.separated {
-                let y_spacing = rectangle.length + 1.0;
-                (rectangle.width * rectangle.length)
-                    / (coverage.percentage_as_decimal() * y_spacing * 2.0)
-            } else {
-                ((rectangle.width * rectangle.length) / (coverage.percentage_as_decimal())).sqrt()
-            }
-        }
-    }
-}
-
 fn trench_of_array_coordinate(
     x_index: usize,
     y_index: usize,
@@ -129,7 +114,7 @@ fn get_layouts_from_coverage(
     centroid: Point,
     coverage: Percentage,
 ) -> Option<Vec<TrenchLayout>> {
-    let estimated_spacing = estimate_spacing(&config, &coverage);
+    let estimated_spacing = config.estimate_spacing(&coverage);
     if spacing_smaller_than_minimum(&estimated_spacing, &config.minimum_spacing) {
         return None;
     }
@@ -143,7 +128,6 @@ fn get_layouts_from_coverage(
     let limit_of_excavation = MultiPolygon(vec![limit_of_excavation.clone()]);
 
     let trench_patterns: Vec<TrenchLayout> = (0..config.structure.get_rotational_symmetry())
-        // let trench_patterns: Vec<TrenchLayout> = (171..172)
         .into_par_iter()
         .filter_map(|rotation| {
             adjust_trench_layout_to_coverage(

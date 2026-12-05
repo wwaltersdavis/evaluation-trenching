@@ -6,6 +6,7 @@ pub use distribution::Distribution;
 pub use pattern::PatternName;
 pub use structure::{Configuration, Degree, Line, PatternRotationAxis, Rectangle, Structure};
 
+use crate::statistics::Percentage;
 use geo::{coord, Coord};
 
 #[derive(Debug, Clone, Copy)]
@@ -127,6 +128,20 @@ impl TrenchConfig {
     //         distribution: Distribution::Coverage(coverage),
     //     }
     // }
+    pub fn estimate_spacing(self, coverage: &Percentage) -> f64 {
+        match self.structure {
+            Structure::Parallel(line) => line.width / (coverage.percentage_as_decimal()),
+            Structure::Array(rectangle, array_config) => {
+                if array_config.separated {
+                    let y_spacing = rectangle.length + 1.0;
+                    (rectangle.width * rectangle.length)
+                        / (coverage.percentage_as_decimal() * y_spacing * 2.0)
+                } else {
+                    ((rectangle.width * rectangle.length) / (coverage.percentage_as_decimal())).sqrt()
+                }
+            }
+        }
+    }
 }
 
 fn get_coords(rectangle: Rectangle, angle_from_verticle: Degree) -> [Coord; 4] {
