@@ -14,9 +14,9 @@ use std::panic;
 #[derive(Debug)]
 pub struct TrenchLayout {
     pub layout: MultiPolygon<f64>,
-    // pub placement: Placement,
+    pub placement: Placement,
     pub trenches_deployed: u64,
-    // pub coverage: f64,
+    pub coverage: f64,
 }
 
 pub fn create_layouts(
@@ -30,8 +30,9 @@ pub fn create_layouts(
 
     match config.distribution {
         Distribution::Spacing(spacing) => Some(get_layouts_from_spacing(
-            &test_location.limit_of_excavation,
+            test_location,
             *config,
+            placement_settings,
             max_distance_from_centroid,
             centroid,
             spacing,
@@ -161,18 +162,22 @@ fn get_layouts_from_coverage(
 }
 
 fn get_layouts_from_spacing(
-    limit_of_excavation: &Polygon,
+    test_location: &TestLocation,
     config: TrenchConfig,
+    placement_settings: &PlacementSettings,
     max_distance_from_centroid: f64,
     centroid: Point,
     spacing: f64,
 ) -> Vec<TrenchLayout> {
     let trenches = get_layout_from_spacing(config, max_distance_from_centroid, centroid, spacing);
+    let placements = placement_settings.get_placements(&config, test_location);
     get_rotated_trench_patterns(
         trenches,
-        config.structure.get_rotational_symmetry(),
+        config,
+        placements,
+        max_distance_from_centroid,
         centroid,
-        limit_of_excavation,
+        &test_location.limit_of_excavation,
     )
 }
 
@@ -257,16 +262,23 @@ fn calculate_coverage(
 
 fn get_rotated_trench_patterns(
     trenches: MultiPolygon,
-    rotations: i32,
+    config: TrenchConfig,
+    placements: Vec<Placement>,
+    max_distance_from_centroid: f64,
     centroid: Point,
     limit_of_excavation: &Polygon,
 ) -> Vec<TrenchLayout> {
     let limit_of_excavation_as_multi = MultiPolygon(vec![limit_of_excavation.clone()]);
 
-    (0..rotations)
+    placements
+        // (0..rotations)
         .into_par_iter()
-        .filter_map(|rotation| {
-            let trench_pattern = trenches.rotate_around_point(rotation as f64, centroid);
+        .filter_map(|placement| {
+            let transform = placement.get_transform(
+                centroid,
+                max_distance_from_centroid.min(config.minimum_spacing),
+            );
+            let trench_pattern = trenches.affine_transform(&transform);
             let trenches_deployed = trench_pattern
                 .iter()
                 .filter(|polygon| polygon.intersects(limit_of_excavation))
@@ -277,18 +289,19 @@ fn get_rotated_trench_patterns(
                 safe_intersection(&limit_of_excavation_as_multi, &trench_pattern)
             else {
                 println!(
-                    "Skipped rotation {} because site intersection failed",
-                    rotation
+                    "Skipped placement {:?} because site intersection failed",
+                    placement
                 );
                 return None;
             };
 
-            let _percentage_coverage =
-                calculate_coverage(&intersection, &limit_of_excavation_as_multi);
+            let coverage = calculate_coverage(&intersection, &limit_of_excavation_as_multi);
 
             Some(TrenchLayout {
                 layout: intersection,
                 trenches_deployed,
+                placement,
+                coverage,
             })
         })
         .collect()
@@ -312,7 +325,9 @@ fn adjust_trench_layout_to_coverage(
     let mut iteration = 0;
     let mut current_spacing = estimated_spacing;
 
-    let transform = placement.get_transform(centroid, current_spacing);
+    let transform =
+        placement.get_transform(centroid, max_distance_from_centroid.min(current_spacing));
+
     let mut current_trench_pattern = trench_pattern.affine_transform(&transform);
 
     let Some(mut intersection) = safe_intersection(limit_of_excavation, &current_trench_pattern)
@@ -331,13 +346,13 @@ fn adjust_trench_layout_to_coverage(
         // adjust current_spacing to get closer to target_coverage
         let adjustment_factor = 0.94_f64.powf(iteration as f64); // Bumped this from 0.82 due to the increase in iterations.
         let error = (target_coverage - current_coverage) / target_coverage;
+
         if error < 0.0 {
             current_spacing *= 1.0 + -error * adjustment_factor;
         } else {
             current_spacing /= 1.0 + error * adjustment_factor;
         }
 
-        // check spacing is not too small
         if spacing_smaller_than_minimum(&current_spacing, &config.minimum_spacing) {
             println!(
                 "Spacing too small for {:?}: target {:.2} current {:.2}",
@@ -381,7 +396,8 @@ fn adjust_trench_layout_to_coverage(
         Some(TrenchLayout {
             layout: intersection,
             trenches_deployed,
-            // placement,
+            placement,
+            coverage: current_coverage,
         })
     } else {
         println!(

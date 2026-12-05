@@ -8,7 +8,7 @@ use geo::{AffineTransform, Point};
 use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha12Rng;
 
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone)]
 pub struct Placement {
     pub angle: Degree,
     pub x_phase: f64,
@@ -47,6 +47,10 @@ impl PlacementSettings {
         if let Some(layouts_per_loe) = args.layouts_per_loe {
             settings.layouts_per_loe = layouts_per_loe;
         }
+        println!(
+            "Using placement settings: layouts_per_loe={}, base_seed={}",
+            settings.layouts_per_loe, settings.base_seed
+        );
         settings
     }
 }
